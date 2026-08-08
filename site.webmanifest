@@ -1,0 +1,13 @@
+{
+  "name": "AMIGOS CLOTHES",
+  "short_name": "AMIGOS",
+  "description": "Streetwear from Casablanca. Order on WhatsApp.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f2ec",
+  "theme_color": "#14120f",
+  "icons": [
+    { "src": "assets/img/brand/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "assets/img/brand/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

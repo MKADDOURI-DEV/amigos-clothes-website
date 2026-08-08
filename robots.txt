@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /product.html
+
+Sitemap: https://amigosclothes.ma/sitemap.xml
