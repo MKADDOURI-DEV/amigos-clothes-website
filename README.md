@@ -46,7 +46,28 @@ The WhatsApp number must be in international format, digits only:
 
 ---
 
-## Adding a product
+## Managing products
+
+### Option A — the product manager (no code)
+
+Open **`admin.html`** in a browser (locally, or on the live site at `/admin.html`).
+It lists the whole catalogue and lets the shop owner:
+
+- add a product through a form (name, price, collection, sizes, photos, description, details, badges),
+- edit or delete an existing one,
+- reorder products with ↑ / ↓ — the order shown is the order used across the site.
+
+Because the site is static there is no server to save to, so changes are held in the
+browser until you press **Export products.js**. That downloads a new `products.js`:
+replace `assets/js/products.js` with it (drag it into GitHub, or into the hosting
+file manager) and the change is live. New photos must also be copied into
+`assets/img/products/` under the exact file name shown in the form.
+
+**Discard changes** throws away anything not yet exported and reloads the published
+catalogue. `admin.html` is excluded from search engines via `robots.txt` and
+`noindex`; delete the file if you would rather it not exist on the live site.
+
+### Option B — edit the file directly
 
 Append an object to `window.PRODUCTS` in `assets/js/products.js`:
 
@@ -85,6 +106,7 @@ Add a new category by appending to `window.COLLECTIONS` in the same file.
 | `collections.html` | Collection cards |
 | `about.html` | Brand story |
 | `contact.html` | Contact details + form that opens WhatsApp |
+| `admin.html` | Product manager (internal — not linked from the site, `noindex`) |
 | `404.html` | Not found |
 
 `shop.html` and `product.html` read URL parameters:

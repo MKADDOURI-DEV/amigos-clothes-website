@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /product.html
+Disallow: /admin.html
 
 Sitemap: https://amigosclothes.ma/sitemap.xml

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product Manager — AMIGOS CLOTHES</title>
+<meta name="description" content="Internal product manager for the AMIGOS CLOTHES website.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#14120f">
+<link rel="icon" href="assets/img/brand/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="admin-top">
+  <div class="wrap">
+    <div>
+      <p class="brand" style="font-size:.95rem">AMIGOS<span>Product manager</span></p>
+    </div>
+    <div class="admin-actions">
+      <a class="btn btn--ghost btn--sm" href="index.html" target="_blank" rel="noopener">View site</a>
+      <button class="btn btn--ghost btn--sm" type="button" id="reset-btn">Discard changes</button>
+      <button class="btn btn--sm" type="button" id="export-btn">Export products.js</button>
+    </div>
+  </div>
+</div>
+
+<main id="main" class="wrap">
+
+  <section class="stack" style="padding-block:2rem 0">
+    <h1 class="h2">Products</h1>
+    <div class="note" id="how-to">
+      <b>How this works.</b> Changes you make here are kept in this browser only. When you are
+      finished, press <b>Export products.js</b> and replace <code>assets/js/products.js</code> in the
+      website files with the downloaded file — the shop, filters and collections update themselves.
+      New photos must also be copied into <code>assets/img/products/</code>.
+    </div>
+    <div class="note" id="draft-note" hidden>
+      You have unpublished changes saved in this browser. Export them, or press
+      <b>Discard changes</b> to go back to the published catalogue.
+    </div>
+  </section>
+
+  <div class="admin-layout">
+
+    <section aria-labelledby="list-title">
+      <div class="section-head" style="margin-bottom:1rem">
+        <h2 class="h3" id="list-title">Catalogue</h2>
+        <div class="flex-row" style="align-items:center">
+          <span class="pill-count" id="count"></span>
+          <button class="btn btn--sm" type="button" id="new-btn">+ Add product</button>
+        </div>
+      </div>
+      <div class="admin-list" id="admin-list"></div>
+    </section>
+
+    <section class="admin-editor" aria-labelledby="editor-title">
+      <h2 id="editor-title">Add a product</h2>
+
+      <form id="product-form" class="stack" novalidate>
+
+        <div class="field">
+          <label for="f-name">Product name</label>
+          <input type="text" id="f-name" placeholder="Essential Hoodie — Washed Black" required>
+        </div>
+
+        <div class="field">
+          <label for="f-id">ID <span class="muted" style="text-transform:none;letter-spacing:0">(used in the link, no spaces)</span></label>
+          <input type="text" id="f-id" placeholder="essential-hoodie" required>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="f-price">Price (MAD)</label>
+            <input type="number" id="f-price" min="0" step="1" placeholder="349" required>
+          </div>
+          <div class="field">
+            <label for="f-oldprice">Was <span class="muted" style="text-transform:none;letter-spacing:0">(optional)</span></label>
+            <input type="number" id="f-oldprice" min="0" step="1" placeholder="—">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-category">Collection</label>
+          <select id="f-category"></select>
+        </div>
+
+        <div class="field">
+          <label id="sizes-label">Available sizes</label>
+          <div class="size-picker" id="f-sizes" role="group" aria-labelledby="sizes-label"></div>
+        </div>
+
+        <div class="field">
+          <label>Images <span class="muted" style="text-transform:none;letter-spacing:0">(first one is the card image)</span></label>
+          <div class="img-list" id="f-images"></div>
+          <div class="dropzone" id="dropzone" role="button" tabindex="0">
+            Click or drop photos here to add them
+          </div>
+          <input type="file" id="image-input" accept="image/*" multiple class="visually-hidden">
+          <button class="btn btn--ghost btn--sm" type="button" id="add-image-path">Add image path manually</button>
+        </div>
+
+        <div class="field">
+          <label for="f-description">Description</label>
+          <textarea id="f-description" placeholder="Shown on the product page."></textarea>
+        </div>
+
+        <div class="field">
+          <label for="f-details">Details <span class="muted" style="text-transform:none;letter-spacing:0">(one per line)</span></label>
+          <textarea id="f-details" style="min-height:110px" placeholder="Heavyweight brushed fleece&#10;Boxy relaxed fit&#10;Machine wash cold"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="f-badge">Badge on the photo</label>
+          <select id="f-badge">
+            <option value="">No badge</option>
+            <option value="new">New</option>
+            <option value="best">Best Seller</option>
+          </select>
+        </div>
+
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="f-new"> Show in New Arrivals</label>
+          <label class="check"><input type="checkbox" id="f-best"> Show in Best Sellers</label>
+        </div>
+
+        <div class="admin-actions">
+          <button class="btn" type="submit">Save product</button>
+          <button class="btn btn--ghost" type="button" id="cancel-btn">Clear form</button>
+          <button class="btn btn--ghost danger" type="button" id="delete-btn" hidden>Delete</button>
+        </div>
+      </form>
+    </section>
+
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/js/site-config.js"></script>
+<script src="assets/js/products.js"></script>
+<script src="assets/js/admin.js"></script>
+</body>
+</html>
