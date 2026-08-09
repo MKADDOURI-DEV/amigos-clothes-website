@@ -99,7 +99,7 @@
     apply();
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
+  window.AMIGOS.whenReady(function () {
     fillSelects();
     readUrl();
 

@@ -4,7 +4,7 @@
   const { $, renderProducts, initReveals } = window.AMIGOS;
   const cfg = window.SITE_CONFIG;
 
-  document.addEventListener('DOMContentLoaded', function () {
+  window.AMIGOS.whenReady(function () {
     const products = window.PRODUCTS;
 
     renderProducts('#new-arrivals', products.filter((p) => p.isNew).slice(0, 4));

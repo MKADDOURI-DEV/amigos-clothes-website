@@ -1,19 +1,18 @@
 /*
  * AMIGOS CLOTHES — product manager
  * ---------------------------------------------------------------------------
- * Runs entirely in the browser. It loads the current catalogue from
- * assets/js/products.js, keeps a working copy in localStorage while you edit,
- * and exports a ready-to-use products.js file when you are done.
+ * Reads and writes the product catalogue directly in Supabase. Every add,
+ * edit, delete or reorder is saved to the database immediately and is live
+ * on the site right away (no export / no manual file replace needed).
  *
- * The website itself is static, so nothing is saved to the server: publishing
- * means downloading the exported file and replacing assets/js/products.js.
+ * The "Export products.js" button is kept as an optional local backup file,
+ * not required for changes to go live.
  */
 (function () {
   'use strict';
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-  const STORAGE_KEY = 'amigos-admin-draft';
   const ALL_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
   const IMG_DIR = 'assets/img/products/';
 
@@ -21,29 +20,102 @@
   let collections = [];
   let editingId = null;   // product id being edited, or null when adding
   let previews = {};      // temporary object URLs, keyed by image path
+  let dbConnected = false;
 
-  /* ------------------------------------------------------------ persistence */
-  function load() {
-    const draft = localStorage.getItem(STORAGE_KEY);
-    if (draft) {
-      try {
-        const parsed = JSON.parse(draft);
-        products = parsed.products;
-        collections = parsed.collections;
-        $('#draft-note').hidden = false;
-        return;
-      } catch (err) {
-        localStorage.removeItem(STORAGE_KEY);
-      }
-    }
-    products = JSON.parse(JSON.stringify(window.PRODUCTS));
-    collections = JSON.parse(JSON.stringify(window.COLLECTIONS));
+  /* -------------------------------------------------------------- mapping */
+  function fromRow(row) {
+    return {
+      id: row.id,
+      name: row.name,
+      price: Number(row.price),
+      oldPrice: row.old_price ? Number(row.old_price) : undefined,
+      category: row.category,
+      sizes: row.sizes || [],
+      images: row.images || [],
+      description: row.description || '',
+      details: row.details || [],
+      badge: row.badge || null,
+      isNew: !!row.is_new,
+      isBestSeller: !!row.is_best_seller,
+    };
   }
 
-  function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ products, collections }));
-    $('#draft-note').hidden = false;
-    renderList();
+  function toRow(product, sortOrder) {
+    return {
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      old_price: product.oldPrice || null,
+      category: product.category,
+      sizes: product.sizes,
+      images: product.images,
+      description: product.description,
+      details: product.details,
+      badge: product.badge,
+      is_new: !!product.isNew,
+      is_best_seller: !!product.isBestSeller,
+      sort_order: sortOrder,
+    };
+  }
+
+  /* ------------------------------------------------------------ persistence */
+  async function load() {
+    collections = JSON.parse(JSON.stringify(window.COLLECTIONS));
+
+    if (!window.supabaseClient) {
+      dbConnected = false;
+      products = JSON.parse(JSON.stringify(window.PRODUCTS || []));
+      toast('Supabase is not configured — changes will not be saved.');
+      return;
+    }
+
+    const { data, error } = await window.supabaseClient
+      .from('products')
+      .select('*')
+      .order('sort_order', { ascending: true });
+
+    if (error) {
+      dbConnected = false;
+      products = JSON.parse(JSON.stringify(window.PRODUCTS || []));
+      toast('Could not reach the database — check your connection, then reload this page.');
+      return;
+    }
+
+    dbConnected = true;
+    products = (data || []).map(fromRow);
+  }
+
+  async function persistProduct(product, sortOrder) {
+    if (!dbConnected) {
+      toast('Not connected to the database — this change was not saved.');
+      return false;
+    }
+    const { error } = await window.supabaseClient.from('products').upsert(toRow(product, sortOrder));
+    if (error) {
+      toast('Save failed: ' + error.message);
+      return false;
+    }
+    return true;
+  }
+
+  async function deleteFromDb(id) {
+    if (!dbConnected) {
+      toast('Not connected to the database — this change was not saved.');
+      return false;
+    }
+    const { error } = await window.supabaseClient.from('products').delete().eq('id', id);
+    if (error) {
+      toast('Delete failed: ' + error.message);
+      return false;
+    }
+    return true;
+  }
+
+  async function persistOrder() {
+    if (!dbConnected) return;
+    const rows = products.map((p, i) => toRow(p, i));
+    const { error } = await window.supabaseClient.from('products').upsert(rows);
+    if (error) toast('Could not save the new order: ' + error.message);
   }
 
   /* ------------------------------------------------------------------ toast */
@@ -272,13 +344,14 @@ window.COLLECTIONS = [
   }
 
   /* ------------------------------------------------------------------ boot */
-  document.addEventListener('DOMContentLoaded', function () {
-    load();
+  document.addEventListener('DOMContentLoaded', async function () {
+    await load();
     fillForm(null);
     renderList();
+    if (dbConnected) toast('Connected — changes save live to the site.');
 
     /* list actions (delegated) */
-    $('#admin-list').addEventListener('click', function (e) {
+    $('#admin-list').addEventListener('click', async function (e) {
       const edit = e.target.closest('[data-edit]');
       const del = e.target.closest('[data-delete]');
       const move = e.target.closest('[data-move]');
@@ -291,10 +364,12 @@ window.COLLECTIONS = [
       if (del) {
         const product = products.find((p) => p.id === del.dataset.delete);
         if (!confirm('Delete "' + product.name + '"? This cannot be undone.')) return;
+        const ok = await deleteFromDb(product.id);
+        if (!ok) return;
         products = products.filter((p) => p.id !== product.id);
         if (editingId === product.id) fillForm(null);
-        save();
-        toast('Deleted — export to publish the change.');
+        renderList();
+        toast('Deleted — live on the site now.');
       }
       if (move) {
         const from = Number(move.dataset.move);
@@ -302,7 +377,8 @@ window.COLLECTIONS = [
         if (to < 0 || to >= products.length) return;
         const [item] = products.splice(from, 1);
         products.splice(to, 0, item);
-        save();
+        renderList();
+        await persistOrder();
       }
     });
 
@@ -343,42 +419,51 @@ window.COLLECTIONS = [
     });
 
     /* save / cancel / delete */
-    $('#product-form').addEventListener('submit', function (e) {
+    $('#product-form').addEventListener('submit', async function (e) {
       e.preventDefault();
       const result = readForm();
       if (result.error) {
         toast(result.error);
         return;
       }
+
+      let index;
       if (editingId) {
-        const index = products.findIndex((p) => p.id === editingId);
+        index = products.findIndex((p) => p.id === editingId);
         products[index] = result.product;
-        toast('Saved — export to publish the change.');
       } else {
         products.push(result.product);
-        toast('Added — export to publish the change.');
+        index = products.length - 1;
       }
-      save();
+
+      const ok = await persistProduct(result.product, index);
+      if (!ok) return;
+
+      toast(editingId ? 'Saved — live on the site now.' : 'Added — live on the site now.');
+      renderList();
       fillForm(null);
     });
 
     $('#new-btn').addEventListener('click', () => fillForm(null));
     $('#cancel-btn').addEventListener('click', () => fillForm(null));
-    $('#delete-btn').addEventListener('click', function () {
+    $('#delete-btn').addEventListener('click', async function () {
       const product = products.find((p) => p.id === editingId);
       if (!product || !confirm('Delete "' + product.name + '"?')) return;
+      const ok = await deleteFromDb(product.id);
+      if (!ok) return;
       products = products.filter((p) => p.id !== product.id);
-      save();
+      renderList();
       fillForm(null);
-      toast('Deleted — export to publish the change.');
+      toast('Deleted — live on the site now.');
     });
 
     /* export / reset */
     $('#export-btn').addEventListener('click', download);
-    $('#reset-btn').addEventListener('click', function () {
-      if (!confirm('Discard all unsaved changes and reload the published catalogue?')) return;
-      localStorage.removeItem(STORAGE_KEY);
-      location.reload();
+    $('#reset-btn').addEventListener('click', async function () {
+      if (!confirm('Reload the catalogue from the database? Any unsaved form input will be lost.')) return;
+      await load();
+      fillForm(null);
+      renderList();
     });
   });
 })();

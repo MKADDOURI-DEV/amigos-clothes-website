@@ -189,7 +189,7 @@
     document.head.appendChild(script);
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
+  window.AMIGOS.whenReady(function () {
     const root = $('#pdp-root');
     const id = new URLSearchParams(location.search).get('id');
     const product = window.PRODUCTS.find((p) => p.id === id);

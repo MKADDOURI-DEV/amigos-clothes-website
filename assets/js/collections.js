@@ -3,7 +3,7 @@
   'use strict';
   const { $, initReveals } = window.AMIGOS;
 
-  document.addEventListener('DOMContentLoaded', function () {
+  window.AMIGOS.whenReady(function () {
     const grid = $('#collections-grid');
     if (!grid) return;
 

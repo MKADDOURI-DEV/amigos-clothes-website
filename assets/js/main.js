@@ -160,8 +160,28 @@
     initReveals();
   }
 
+  /* ------------------------------------------------------ data readiness */
+  // Page scripts (home.js, shop.js, product.js, collections.js) must wait
+  // for both the DOM and the Supabase product fetch (data-store.js) before
+  // they read window.PRODUCTS / window.COLLECTIONS.
+  let domReady = false;
+  let dataReady = false;
+  const readyQueue = [];
+
+  function fireReady() {
+    if (domReady && dataReady) readyQueue.splice(0).forEach((cb) => cb());
+  }
+
+  function whenReady(cb) {
+    if (domReady && dataReady) cb();
+    else readyQueue.push(cb);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => { domReady = true; fireReady(); });
+  window.addEventListener('amigos:data-ready', () => { dataReady = true; fireReady(); });
+
   /* ----------------------------------------------------------------- boot */
-  window.AMIGOS = { $, $$, money, waLink, orderMessage, productCard, renderProducts, initReveals };
+  window.AMIGOS = { $, $$, money, waLink, orderMessage, productCard, renderProducts, initReveals, whenReady };
 
   document.addEventListener('DOMContentLoaded', function () {
     initConfig();
